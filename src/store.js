@@ -193,7 +193,7 @@ export async function unmarkAttendance(sessionId, occurrenceDate, studentId) {
   reindexAtt();
 }
 
-const nowParts = () => { const n = new Date(); return { todayK: ymd(n), nowT: `${pad(n.getHours())}:${pad(n.getMinutes())}` }; };
+export const nowParts = () => { const n = new Date(); return { todayK: ymd(n), nowT: `${pad(n.getHours())}:${pad(n.getMinutes())}` }; };
 const isPast = (o, t) => o.occurrence < t.todayK || (o.occurrence === t.todayK && o.end <= t.nowT);
 
 export function recentOccurrences(limit) {

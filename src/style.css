@@ -91,6 +91,8 @@ dialog input:focus-visible{outline:2px solid var(--blue);outline-offset:1px}
 dialog .actions{display:flex;gap:12px;justify-content:flex-end;margin-top:8px}
 dialog .actions button{border:1px solid var(--line);background:#fff;border-radius:8px;padding:8px 16px;font-weight:500}
 dialog .actions .add{background:var(--blue);border-color:var(--blue);color:#fff}
+dialog .actions .danger{background:#fff;border-color:#c92a2a;color:#c92a2a}
+dialog .actions .danger:hover{background:#fff0f0}
 dialog .err{margin:0;font-size:12px;color:#c92a2a}
 
 /* ---- Auth screens (login / signup / role selection) ---- */
@@ -564,6 +566,18 @@ input[type=checkbox],input[type=radio]{accent-color:var(--blue)}
 .authbox input{font:inherit;font-size:13px;color:var(--ink);padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:#fff}
 .authbox button.add{width:100%;margin-top:8px}
 
+.portal-tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:16px;overflow-x:auto;padding-bottom:1px}
+.portal-tabs button{border:0;background:none;padding:10px 14px;color:var(--mute);font-size:13px;font-weight:500;white-space:nowrap;border-bottom:2px solid transparent;cursor:pointer}
+.portal-tabs button:hover{color:var(--ink)}
+.portal-tabs button.on{color:var(--blue);border-bottom-color:var(--blue)}
+.stp-tab-content,.par-tab-content{display:block}
+.stp-tab-content[hidden],.par-tab-content[hidden]{display:none}
+
+@media (max-width:760px){
+  .portal-tabs{padding:0 4px}
+  .portal-tabs button{padding:8px 10px;font-size:12px}
+}
+
 /* Role selection screen */
 .role-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:16px}
 .role-card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:20px 16px;box-shadow:var(--shadow);display:flex;flex-direction:column;align-items:center;text-align:center;transition:transform .15s,box-shadow .15s,border-color .15s;cursor:pointer}
@@ -575,4 +589,28 @@ input[type=checkbox],input[type=radio]{accent-color:var(--blue)}
 
 @media (max-width:760px){
   .role-cards{grid-template-columns:1fr}
+}
+
+/* Toast notifications */
+#toastContainer{position:fixed;bottom:24px;right:24px;z-index:10000;display:flex;flex-direction:column;gap:8px;pointer-events:none;max-width:360px}
+.toast{pointer-events:auto;background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px 16px;box-shadow:0 8px 24px rgba(29,36,51,.12),0 2px 6px rgba(29,36,51,.08);display:flex;align-items:flex-start;gap:12px;animation:toastIn .25s ease-out;min-width:280px}
+.toast.success{border-left:4px solid var(--ok)}
+.toast.error{border-left:4px solid #c92a2a}
+.toast.warning{border-left:4px solid #f59e0b}
+.toast.info{border-left:4px solid var(--blue)}
+.toast-icon{flex-shrink:0;width:20px;height:20px;display:flex;align-items:center;justify-content:center}
+.toast.success .toast-icon{color:var(--ok)}
+.toast.error .toast-icon{color:#c92a2a}
+.toast.warning .toast-icon{color:#f59e0b}
+.toast.info .toast-icon{color:var(--blue)}
+.toast-content{flex:1;font-size:13px;line-height:1.4;color:var(--ink)}
+.toast-close{flex-shrink:0;background:none;border:none;color:var(--mute);cursor:pointer;padding:0;display:flex;align-items:center;justify-content:center;width:20px;height:20px;font-size:18px;line-height:1;border-radius:4px}
+.toast-close:hover{background:var(--bg2);color:var(--ink)}
+.toast-progress{position:absolute;bottom:0;left:0;right:0;height:3px;background:currentColor;opacity:.3;border-radius:0 0 12px 12px;transform-origin:left;animation:toastProgress linear forwards}
+@keyframes toastIn{from{opacity:0;transform:translateX(100%);}to{opacity:1;transform:translateX(0);}}
+@keyframes toastProgress{from{transform:scaleX(1);}to{transform:scaleX(0);}}
+
+@media (max-width:760px){
+  #toastContainer{bottom:16px;right:12px;left:12px;max-width:none}
+  .toast{min-width:0}
 }

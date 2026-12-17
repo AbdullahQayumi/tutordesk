@@ -14,8 +14,8 @@
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 </head>
 <body>
-
-<aside class="side" aria-label="Main navigation">
+  <div id="toastContainer" aria-live="polite" aria-atomic="true" role="status"></div>
+  <aside class="side" aria-label="Main navigation">
   <div class="logo"><span class="mark">T</span><span>TutorDesk</span></div>
   <button data-go="home" title="Home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10"/></svg><span>Home</span></button>
   <button data-go="cal" title="Calendar"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span>Calendar</span></button>
@@ -291,8 +291,19 @@
         </div>
         <button id="stpLogout" class="logout">Log out</button>
       </header>
+      <div class="portal-tabs" id="stpTabs">
+        <button data-stptab="messages" class="on">Messages</button>
+        <button data-stptab="schedule">Schedule</button>
+        <button data-stptab="resources">Resources</button>
+        <button data-stptab="grades">Grades</button>
+        <button data-stptab="attendance">Attendance</button>
+      </div>
       <div class="pane" style="padding-top:16px">
-        <div id="stpMessages"></div>
+        <div id="stpMessages" class="stp-tab-content" data-stptab="messages"></div>
+        <div id="stpSchedule" class="stp-tab-content" data-stptab="schedule" hidden></div>
+        <div id="stpResources" class="stp-tab-content" data-stptab="resources" hidden></div>
+        <div id="stpGrades" class="stp-tab-content" data-stptab="grades" hidden></div>
+        <div id="stpAttendance" class="stp-tab-content" data-stptab="attendance" hidden></div>
       </div>
     </div>
   </section>
@@ -321,8 +332,21 @@
         </div>
         <button id="parLogout" class="logout">Log out</button>
       </header>
+      <div class="portal-tabs" id="parTabs">
+        <button data-partab="messages" class="on">Messages</button>
+        <button data-partab="schedule">Schedule</button>
+        <button data-partab="resources">Resources</button>
+        <button data-partab="grades">Grades</button>
+        <button data-partab="attendance">Attendance</button>
+        <button data-partab="invoices">Invoices</button>
+      </div>
       <div class="pane" style="padding-top:16px">
-        <div id="parMessages"></div>
+        <div id="parMessages" class="par-tab-content" data-partab="messages"></div>
+        <div id="parSchedule" class="par-tab-content" data-partab="schedule" hidden></div>
+        <div id="parResources" class="par-tab-content" data-partab="resources" hidden></div>
+        <div id="parGrades" class="par-tab-content" data-partab="grades" hidden></div>
+        <div id="parAttendance" class="par-tab-content" data-partab="attendance" hidden></div>
+        <div id="parInvoices" class="par-tab-content" data-partab="invoices" hidden></div>
       </div>
     </div>
   </section>
@@ -571,6 +595,32 @@
     </label>
     <p id="pmError" class="err" role="alert"></p>
     <div class="actions"><button type="button" id="pmCancel">Cancel</button><button type="submit" class="add">Send message</button></div>
+  </form>
+</dialog>
+
+<!-- Confirmation dialog (replaces native confirm()) -->
+<dialog id="confirmDialog" aria-labelledby="confirmTitle">
+  <form id="confirmForm">
+    <h2 id="confirmTitle">Confirm</h2>
+    <p id="confirmMessage"></p>
+    <div class="actions">
+      <button type="button" id="confirmCancel">Cancel</button>
+      <button type="submit" id="confirmOk" class="add danger">Confirm</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Prompt dialog (replaces native prompt()) -->
+<dialog id="promptDialog" aria-labelledby="promptTitle">
+  <form id="promptForm">
+    <h2 id="promptTitle">Enter value</h2>
+    <p id="promptMessage"></p>
+    <input type="text" name="value" required aria-label="Enter value">
+    <p id="promptError" class="err" role="alert"></p>
+    <div class="actions">
+      <button type="button" id="promptCancel">Cancel</button>
+      <button type="submit" id="promptOk" class="add">OK</button>
+    </div>
   </form>
 </dialog>
 

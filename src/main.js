@@ -1,5 +1,5 @@
 import "./style.css";
-import { ymd, parseYmd, sessionsOn, getSession, saveSession, deleteSession, markAttendance, unmarkAttendance, recentOccurrences, getTimeline, stats, monthStats, listStudents, getStudent, saveStudent, deleteStudent, getOrg, getOrgs, getMe, isAdmin, canEditSession, getMembers, getInvites, staffName, inviteMember, revokeInvite, setRole, removeMember, convertToBusiness, takesClasses, getHours, saveSettings, getLeaves, onLeave, addLeave, deleteLeave, timesheet, saveProfile, listBatches, getBatch, batchStudentIds, studentBatches, saveBatch, deleteBatch, listGuardians, getGuardian, guardianStudentIds, studentGuardians, saveGuardian, deleteGuardian, studentHistory, markAllAttendance, studentLabel, todayOccurrences, invoiceTotals, listInvoices, getInvoice, billableLines, createInvoice, addPayment, deletePayment, voidInvoice, saveBilling, money, studentInvoices, staffReport, studentReport, revenueReport, listResources, studentResources, uploadResource, updateResource, deleteResource, resourceUrls, resourceLink, RES_ACCEPT, seedScales, listScales, getScale, saveScale, deleteScale, listAssessments, getAssessment, saveAssessment, deleteAssessment, canEditAssessment, studentGrades, listTracks, getTrack, saveTrack, deleteTrack, recordProgress, deleteEntry, canUndoSkill, trackStatus, studentSkills, loadAll, clearAll, getProfile, loadStudentPortalData, getStudentAccount, getParentCodes, listStudentAccounts, createStudentAccount, updateStudentAccount, deleteStudentAccount, generateParentCode, revokeParentCode, toggleParentCode, listPortalMessages, listPortalMessagesForStudent, listPortalMessagesForParent, sendPortalMessage, deletePortalMessage, getUnreadCounts, markPortalMessageRead, studentAccounts, parentCodes, portalMessages, portalMessageReads } from "./store.js";
+import { ymd, parseYmd, nowParts, sessionsOn, getSession, saveSession, deleteSession, markAttendance, unmarkAttendance, recentOccurrences, getTimeline, stats, monthStats, listStudents, getStudent, saveStudent, deleteStudent, getOrg, getOrgs, getMe, isAdmin, canEditSession, getMembers, getInvites, staffName, inviteMember, revokeInvite, setRole, removeMember, convertToBusiness, takesClasses, getHours, saveSettings, getLeaves, onLeave, addLeave, deleteLeave, timesheet, saveProfile, listBatches, getBatch, batchStudentIds, studentBatches, saveBatch, deleteBatch, listGuardians, getGuardian, guardianStudentIds, studentGuardians, saveGuardian, deleteGuardian, studentHistory, markAllAttendance, studentLabel, todayOccurrences, invoiceTotals, listInvoices, getInvoice, billableLines, createInvoice, addPayment, deletePayment, voidInvoice, saveBilling, money, studentInvoices, staffReport, studentReport, revenueReport, listResources, studentResources, uploadResource, updateResource, deleteResource, resourceUrls, resourceLink, RES_ACCEPT, seedScales, listScales, getScale, saveScale, deleteScale, listAssessments, getAssessment, saveAssessment, deleteAssessment, canEditAssessment, studentGrades, listTracks, getTrack, saveTrack, deleteTrack, recordProgress, deleteEntry, canUndoSkill, trackStatus, studentSkills, loadAll, clearAll, getProfile, loadStudentPortalData, getStudentAccount, getParentCodes, listStudentAccounts, createStudentAccount, updateStudentAccount, deleteStudentAccount, generateParentCode, revokeParentCode, toggleParentCode, listPortalMessages, listPortalMessagesForStudent, listPortalMessagesForParent, sendPortalMessage, deletePortalMessage, getUnreadCounts, markPortalMessageRead, studentAccounts, parentCodes, portalMessages, portalMessageReads } from "./store.js";
 import * as auth from "./auth.js";
 import { supabase } from "./supabase.js";
 
@@ -7,6 +7,89 @@ const $ = (id) => document.getElementById(id);
 const START_H = 0, END_H = 24, OPEN = 11, CLOSE = 19;
 const phone = window.matchMedia("(max-width: 760px)"); // phones get a compact calendar
 let HOUR_PX = phone.matches ? 44 : 64;
+
+// ---------- Toast notifications ----------
+function toast(message, type = "info", duration = 4000) {
+  const container = $("toastContainer");
+  if (!container) return; // fallback if container not in DOM
+  const el = document.createElement("div");
+  el.className = `toast ${type}`;
+  const icons = {
+    success: `<svg class="toast-icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>`,
+    error: `<svg class="toast-icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/></svg>`,
+    warning: `<svg class="toast-icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z"/></svg>`,
+    info: `<svg class="toast-icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 17h-2v-2h2v2zm0-4h-2V7h2v10z"/></svg>`
+  };
+  el.innerHTML = `${icons[type] || icons.info}<div class="toast-content">${message}</div><button class="toast-close" aria-label="Dismiss">&times;</button><div class="toast-progress" style="--duration:${duration}ms; animation-duration:${duration}ms;"></div>`;
+  container.appendChild(el);
+  const progress = el.querySelector(".toast-progress");
+  progress.style.animationDuration = `${duration}ms`;
+  const remove = () => { el.style.animation = "toastIn .25s ease-out reverse"; setTimeout(() => el.remove(), 250); };
+  el.querySelector(".toast-close").onclick = remove;
+  setTimeout(remove, duration);
+  return el;
+}
+
+// ---------- Confirmation dialog (replaces native confirm()) ----------
+function confirmDialog(message) {
+  return new Promise((resolve) => {
+    const dlg = $("confirmDialog");
+    const msgEl = $("confirmMessage");
+    const okBtn = $("confirmOk");
+    const cancelBtn = $("confirmCancel");
+    const form = $("confirmForm");
+
+    msgEl.textContent = message;
+    dlg.showModal();
+
+    const close = (result) => {
+      dlg.close();
+      form.removeEventListener("submit", onSubmit);
+      cancelBtn.removeEventListener("click", onCancel);
+      resolve(result);
+    };
+
+    const onSubmit = (e) => { e.preventDefault(); close(true); };
+    const onCancel = () => close(false);
+
+    form.addEventListener("submit", onSubmit);
+    cancelBtn.addEventListener("click", onCancel);
+    dlg.addEventListener("click", (e) => { if (e.target === dlg) close(false); }); // click on backdrop
+  });
+}
+
+// ---------- Prompt dialog (replaces native prompt()) ----------
+function promptDialog(message, defaultValue = "") {
+  return new Promise((resolve) => {
+    const dlg = $("promptDialog");
+    const msgEl = $("promptMessage");
+    const inputEl = dlg.querySelector("input[name=value]");
+    const cancelBtn = $("promptCancel");
+    const form = $("promptForm");
+    const errEl = $("promptError");
+
+    msgEl.textContent = message;
+    inputEl.value = defaultValue;
+    errEl.textContent = "";
+    dlg.showModal();
+    inputEl.focus();
+    inputEl.select();
+
+    const close = (result) => {
+      dlg.close();
+      form.removeEventListener("submit", onSubmit);
+      cancelBtn.removeEventListener("click", onCancel);
+      resolve(result);
+    };
+
+    const onSubmit = (e) => { e.preventDefault(); close(inputEl.value.trim()); };
+    const onCancel = () => close(null);
+
+    form.addEventListener("submit", onSubmit);
+    cancelBtn.addEventListener("click", onCancel);
+    dlg.addEventListener("click", (e) => { if (e.target === dlg) close(null); }); // click on backdrop
+  });
+}
 
 // ---------- small helpers ----------
 const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
@@ -200,7 +283,7 @@ form.addEventListener("submit", async (e) => {
 });
 $("dlgCancel").onclick = () => dlg.close();
 $("dlgDelete").onclick = async () => {
-  if (!confirm("Delete this session and all of its repeats?")) return;
+  if (!await confirmDialog("Delete this session and all of its repeats?")) return;
   try { await deleteSession(form.elements.id.value); } catch (err) { $("dlgError").textContent = err.message; return; }
   dlg.close();
   renderAll();
@@ -268,7 +351,7 @@ const attClick = async (e) => {
   if (b.dataset.act === "open") return openOcc(b.dataset.id, b.dataset.occ);
   const change = b.dataset.act === "unmark" ? unmarkAttendance : markAttendance;
   b.disabled = true; // stops double-clicks
-  try { await change(b.dataset.id, b.dataset.occ, b.dataset.sid); } catch (err) { b.disabled = false; return alert(err.message); }
+  try { await change(b.dataset.id, b.dataset.occ, b.dataset.sid); } catch (err) { b.disabled = false; return toast(err.message, "error"); }
   renderAll();
 };
 $("att").addEventListener("click", attClick);
@@ -396,7 +479,7 @@ stForm.addEventListener("submit", async (e) => {
 });
 $("stCancel").onclick = () => stDlg.close();
 $("stDelete").onclick = async () => {
-  if (!confirm("Delete this student? Their past sessions stay on your calendar.")) return;
+  if (!await confirmDialog("Delete this student? Their past sessions stay on your calendar.")) return;
   try { await deleteStudent(stForm.elements.id.value); } catch (err) { $("stDlgError").textContent = err.message; return; }
   stDlg.close(); renderPeople(); renderAll();
 };
@@ -475,7 +558,7 @@ bForm.addEventListener("submit", async (e) => {
 });
 $("bCancel").onclick = () => bDlg.close();
 $("bDelete").onclick = async () => {
-  if (!confirm("Delete this batch? The students stay.")) return;
+  if (!await confirmDialog("Delete this batch? The students stay.")) return;
   try { await deleteBatch(bForm.elements.id.value); } catch (err) { $("bError").textContent = err.message; return; }
   bDlg.close(); renderPeople();
 };
@@ -512,7 +595,7 @@ gForm.addEventListener("submit", async (e) => {
 });
 $("gCancel").onclick = () => gDlg.close();
 $("gDelete").onclick = async () => {
-  if (!confirm("Delete this guardian?")) return;
+  if (!await confirmDialog("Delete this guardian?")) return;
   try { await deleteGuardian(gForm.elements.id.value); } catch (err) { $("gError").textContent = err.message; return; }
   gDlg.close(); renderPeople();
 };
@@ -553,9 +636,9 @@ $("teamBody").addEventListener("click", async (e) => {
   const rm = e.target.closest("[data-remove]"), rv = e.target.closest("[data-revoke]"), biz = e.target.closest("#toBiz"), pv = e.target.closest("[data-profile]");
   if (pv) return openProfile(pv.dataset.profile);
   try {
-    if (rm) { if (!confirm("Remove this person? Their sessions will be reassigned to you.")) return; await removeMember(rm.dataset.remove); applyOrgUI(); renderAll(); }
+    if (rm) { if (!await confirmDialog("Remove this person? Their sessions will be reassigned to you.")) return; await removeMember(rm.dataset.remove); applyOrgUI(); renderAll(); }
     else if (rv) await revokeInvite(rv.dataset.revoke);
-    else if (biz) { const n = prompt("What is your business called?"); if (!n || !n.trim()) return; await convertToBusiness(n.trim()); applyOrgUI(); renderAll(); }
+    else if (biz) { const n = await promptDialog("What is your business called?"); if (!n || !n.trim()) return; await convertToBusiness(n.trim()); applyOrgUI(); renderAll(); }
     else return;
     renderTeam();
   } catch (err) { teamErr(err.message); }
@@ -678,8 +761,8 @@ $("invDetail").addEventListener("click", async (e) => {
   try {
     if (t("#invClose")) return invDlg.close();
     if (t("#invPrint")) return printInvoice(curInv);
-    if (t("[data-delpay]")) { if (!confirm("Remove this payment?")) return; await deletePayment(t("[data-delpay]").dataset.delpay); }
-    else if (t("#invVoid")) { if (!confirm("Void this invoice? Its sessions can then be billed again.")) return; await voidInvoice(curInv); }
+    if (t("[data-delpay]")) { if (!await confirmDialog("Remove this payment?")) return; await deletePayment(t("[data-delpay]").dataset.delpay); }
+    else if (t("#invVoid")) { if (!await confirmDialog("Void this invoice? Its sessions can then be billed again.")) return; await voidInvoice(curInv); }
     else return;
     renderInvoiceDetail(); afterMoney();
   } catch (err) { const el = $("invErr"); if (el) el.textContent = err.message; }
@@ -881,14 +964,14 @@ const resAction = async (e) => {
   try {
     if (o) {
       const w = window.open("about:blank", "_blank"); // opened first so pop-up blockers allow it
-      try { const url = await resourceLink(findRes(o.dataset.ropen).path, 120); if (w) { w.opener = null; w.location.href = url; } else alert("Allow pop-ups to open files."); }
+      try { const url = await resourceLink(findRes(o.dataset.ropen).path, 120); if (w) { w.opener = null; w.location.href = url; } else toast("Allow pop-ups to open files.", "warning"); }
       catch (err) { if (w) w.close(); throw err; }
     } else if (l) {
       const url = await resourceLink(findRes(l.dataset.rlink).path, 7 * 86400);
       try { await navigator.clipboard.writeText(url); const t = l.textContent; l.textContent = "Copied!"; setTimeout(() => { l.textContent = t; }, 1500); }
-      catch { prompt("Copy this link (it works for 7 days):", url); }
+      catch { await promptDialog("Copy this link (it works for 7 days):", url); }
     } else openResEdit(ed.dataset.redit);
-  } catch (err) { alert(err.message); }
+  } catch (err) { toast(err.message, "error"); }
 };
 $("resGrid").addEventListener("click", resAction);
 $("studentPage").addEventListener("click", resAction);
@@ -914,7 +997,7 @@ rForm.addEventListener("submit", async (e) => {
   rDlg.close(); renderResources(); if (studentOpenId) renderPeople();
 });
 $("resDelete").onclick = async () => {
-  if (!confirm("Delete this file? Any links you shared will stop working.")) return;
+  if (!await confirmDialog("Delete this file? Any links you shared will stop working.")) return;
   try { await deleteResource(rForm.elements.id.value); } catch (err) { $("resEditErr").textContent = err.message; return; }
   rDlg.close(); renderResources(); if (studentOpenId) renderPeople();
 };
@@ -976,7 +1059,7 @@ function renderGradebook() {
   document.querySelectorAll("[data-gb]").forEach((b) => b.classList.toggle("on", b.dataset.gb === gbTab));
   $("gbGrades").hidden = gbTab !== "grades"; $("gbScales").hidden = gbTab !== "scales"; $("gbSkills").hidden = gbTab !== "skills";
   drawGradebook();
-  if (isAdmin() && !listScales().length) seedScales().then(drawGradebook).catch((err) => alert(err.message)); // first visit: add common scales
+  if (isAdmin() && !listScales().length) seedScales().then(drawGradebook).catch((err) => toast(err.message, "error")); // first visit: add common scales
 }
 document.querySelectorAll("[data-gb]").forEach((b) => (b.onclick = () => { gbTab = b.dataset.gb; renderGradebook(); }));
 $("gbSearch").oninput = () => renderGradesTab();
@@ -1052,7 +1135,7 @@ grForm.addEventListener("submit", async (e) => {
   grDlg.close(); renderGradesTab(); if (studentOpenId) renderPeople();
 });
 $("gDelete").onclick = async () => {
-  if (!confirm("Delete these grades?")) return;
+  if (!await confirmDialog("Delete these grades?")) return;
   try { await deleteAssessment(grForm.elements.id.value); } catch (err) { $("gError").textContent = err.message; return; }
   grDlg.close(); renderGradesTab(); if (studentOpenId) renderPeople();
 };
@@ -1093,7 +1176,7 @@ scForm.addEventListener("submit", async (e) => {
   scDlg.close(); renderScalesTab();
 });
 $("scDelete").onclick = async () => {
-  if (!confirm("Delete this scale?")) return;
+  if (!await confirmDialog("Delete this scale?")) return;
   try { await deleteScale(scForm.elements.id.value); } catch (err) { $("scError").textContent = err.message; return; }
   scDlg.close(); renderScalesTab();
 };
@@ -1128,7 +1211,7 @@ tkForm.addEventListener("submit", async (e) => {
   tkDlg.close(); renderSkillsTab(); if (studentOpenId) renderPeople();
 });
 $("tkDelete").onclick = async () => {
-  if (!confirm("Delete this skill track and all the progress recorded on it?")) return;
+  if (!await confirmDialog("Delete this skill track and all the progress recorded on it?")) return;
   try { await deleteTrack(tkForm.elements.id.value); } catch (err) { $("tkError").textContent = err.message; return; }
   tkDlg.close(); renderSkillsTab(); if (studentOpenId) renderPeople();
 };
@@ -1175,7 +1258,7 @@ $("studentPage").addEventListener("click", async (e) => {
   const u = e.target.closest("[data-undoskill]");
   if (e.target.closest("#spProgress")) return openProgress(listTracks()[0].id, studentOpenId);
   if (!u) return;
-  try { await deleteEntry(u.dataset.undoskill); renderPeople(); } catch (err) { alert(err.message); }
+  try { await deleteEntry(u.dataset.undoskill); renderPeople(); } catch (err) { toast(err.message, "error"); }
 });
 
 // ---------- workspace switcher, staff filter, header ----------
@@ -1200,7 +1283,7 @@ function applyOrgUI() {
 $("staffSel").onchange = (e) => { staffFilter = e.target.value; renderWeek(); };
 $("orgSel").onchange = async (e) => {
   try { localStorage.setItem("tutordesk.org", e.target.value); } catch { /* ignore */ }
-  try { await loadAll(authUser.id, e.target.value); } catch (err) { return alert(err.message); }
+  try { await loadAll(authUser.id, e.target.value); } catch (err) { return toast(err.message, "error"); }
   staffFilter = "all"; profileId = null; applyOrgUI(); renderAll(); renderPeople();
 };
 
@@ -1309,7 +1392,7 @@ $("pBody").addEventListener("click", async (e) => {
       return;
     } else return;
     renderProfile();
-  } catch (err) { const el = $("pErr"); if (el) el.textContent = err.message; else alert(err.message); }
+  } catch (err) { const el = $("pErr"); if (el) el.textContent = err.message; else toast(err.message, "error"); }
 });
 $("pBody").addEventListener("submit", async (e) => {
   e.preventDefault();
@@ -1318,7 +1401,7 @@ $("pBody").addEventListener("submit", async (e) => {
     if (f.get("to") < f.get("from")) throw new Error("The end date can't be before the start date.");
     await addLeave(profileId, f.get("from"), f.get("to"), f.get("reason"));
     renderWeek(); renderProfile();
-  } catch (err) { $("pErr").textContent = err.message; }
+  } catch (err) { $("pErr").textContent = err.message; toast(err.message, "error"); }
 });
 $("pBody").addEventListener("change", (e) => {
   const el = e.target.closest("[data-ts]");
@@ -1328,7 +1411,7 @@ $("pBody").addEventListener("change", (e) => {
 });
 $("pSide").addEventListener("change", async (e) => {
   if (e.target.id !== "pTakes") return;
-  try { await saveSettings(profileId, { takesClasses: e.target.checked }); } catch (err) { alert(err.message); e.target.checked = !e.target.checked; }
+  try { await saveSettings(profileId, { takesClasses: e.target.checked }); } catch (err) { toast(err.message, "error"); e.target.checked = !e.target.checked; }
 });
 
 const pDlg = $("profileDialog"), pForm = $("profileForm");
@@ -1560,6 +1643,21 @@ $("stpLogout").onclick = studentPortalLogout;
 $("stpEmail").addEventListener("keydown", (e) => { if (e.key === "Enter") studentPortalLogin(); });
 $("stpPassword").addEventListener("keydown", (e) => { if (e.key === "Enter") studentPortalLogin(); });
 
+// Student Portal tab handling
+$("stpTabs").addEventListener("click", (e) => {
+  const btn = e.target.closest("button[data-stptab]");
+  if (!btn) return;
+  const tab = btn.dataset.stptab;
+  $("stpTabs").querySelectorAll("button").forEach(b => b.classList.remove("on"));
+  btn.classList.add("on");
+  const contents = $("studentPortalContent").querySelectorAll(".stp-tab-content");
+  contents.forEach(c => c.hidden = c.dataset.stptab !== tab);
+  if (tab === "schedule") renderStudentPortalSchedule();
+  else if (tab === "resources") renderStudentPortalResources();
+  else if (tab === "grades") renderStudentPortalGrades();
+  else if (tab === "attendance") renderStudentPortalAttendance();
+});
+
 // ---------- Parent Portal (public-facing) ----------
 let parentPortalStudentId = null;
 
@@ -1627,9 +1725,311 @@ async function renderParentPortalMessages() {
   });
 }
 
+// ---------- Student Portal Tab Rendering Functions ----------
+
+function renderStudentPortalSchedule() {
+  if (!studentPortalStudentId) return;
+  const s = getStudent(studentPortalStudentId);
+  const hist = studentHistory(studentPortalStudentId);
+  const upcoming = hist.upcoming;
+  const past = hist.past.slice(0, 20);
+
+  let html = "";
+  if (upcoming.length) {
+    html += '<h4 style="margin:16px 0 8px;color:var(--ink)">Upcoming Sessions</h4>';
+    html += upcoming.map(o => `
+      <div class="session-card" style="border:1px solid var(--line);border-radius:8px;padding:12px;margin-bottom:8px;background:#fff">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div><b>${esc(o.title)}</b></div>
+          <span class="pill">${o.start}–${o.end}</span>
+        </div>
+        <div class="hint" style="margin-top:4px">${new Date(o.date).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric" })}</div>
+      </div>`).join("");
+  }
+  if (past.length) {
+    html += '<h4 style="margin:16px 0 8px;color:var(--ink)">Recent Sessions</h4>';
+    html += past.map(o => `
+      <div class="session-card" style="border:1px solid var(--line);border-radius:8px;padding:12px;margin-bottom:8px;background:#fff;opacity:${o.marked ? 1 : 0.6}">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div><b>${esc(o.title)}</b></div>
+          <span class="pill ${o.marked ? "ok" : "warn"}">${o.marked ? "Attended" : "Missed"}</span>
+        </div>
+        <div class="hint" style="margin-top:4px">${new Date(o.date).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric" })} · ${o.start}–${o.end}</div>
+      </div>`).join("");
+  }
+  if (!html) html = '<p class="empty">No sessions scheduled yet.</p>';
+  $("stpSchedule").innerHTML = html;
+}
+
+function renderStudentPortalResources() {
+  if (!studentPortalStudentId) return;
+  const res = studentResources(studentPortalStudentId);
+  const html = res.length
+    ? res.map(r => `
+      <div class="resource-item" style="display:flex;align-items:center;gap:12px;padding:12px;border:1px solid var(--line);border-radius:8px;margin-bottom:8px;background:#fff">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--blue);flex-shrink:0">
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><line x1="10" y1="9" x2="8" y2="9"/>
+        </svg>
+        <div style="flex:1;min-width:0">
+          <div style="font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(r.name)}</div>
+          <div class="hint" style="font-size:12px">${r.size ? (r.size/1024).toFixed(1)+" KB" : ""} · ${new Date(r.created_at).toLocaleDateString("en-GB")}</div>
+        </div>
+        <a href="${r.path}" target="_blank" class="btn" style="padding:6px 12px;font-size:12px">Download</a>
+      </div>`).join("")
+    : '<p class="empty">No resources shared yet.</p>';
+  $("stpResources").innerHTML = html;
+}
+
+function renderStudentPortalGrades() {
+  if (!studentPortalStudentId) return;
+  const gradesData = studentGrades(studentPortalStudentId);
+  const skills = studentSkills(studentPortalStudentId);
+
+  let html = "";
+  if (gradesData.length) {
+    html += '<h4 style="margin:16px 0 8px;color:var(--ink)">Assessments</h4>';
+    html += gradesData.map(g => `
+      <div class="grade-item" style="border:1px solid var(--line);border-radius:8px;padding:12px;margin-bottom:8px;background:#fff">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div><b>${esc(g.subject)}</b>${g.description ? ` <span class="hint">${esc(g.description)}</span>` : ""}</div>
+          <span class="pill" style="background:${g.text?.includes("A") ? "#dcfce7" : g.text?.includes("B") ? "#fef9c3" : "#fee2e2"};color:${g.text?.includes("A") ? "#15803d" : g.text?.includes("B") ? "#854d0e" : "#991b1b"}">${esc(g.text || "Ungraded")}</span>
+        </div>
+        <div class="hint" style="margin-top:4px">${new Date(g.date).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}${g.comment ? ` · ${esc(g.comment)}` : ""}</div>
+      </div>`).join("");
+  }
+  if (skills.length) {
+    html += '<h4 style="margin:24px 0 8px;color:var(--ink)">Skill Tracks</h4>';
+    html += skills.map(s => `
+      <div class="skill-item" style="border:1px solid var(--line);border-radius:8px;padding:12px;margin-bottom:8px;background:#fff">
+        <div style="font-weight:600;margin-bottom:4px">${esc(s.track.name)}</div>
+        <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+          <span class="pill" style="background:var(--blue);color:#fff">${esc(s.current.level)}</span>
+          <span class="hint">Level ${s.levelIndex + 1} of ${s.track.levels.length} · ${s.count} assessments</span>
+        </div>
+      </div>`).join("");
+  }
+  if (!html) html = '<p class="empty">No grades or skill assessments yet.</p>';
+  $("stpGrades").innerHTML = html;
+}
+
+function renderStudentPortalAttendance() {
+  if (!studentPortalStudentId) return;
+  const hist = studentHistory(studentPortalStudentId);
+  const all = [...hist.past, ...hist.upcoming].sort((a,b) => b.date.localeCompare(a.date) || b.start.localeCompare(a.start));
+  const t = nowParts();
+
+  const attended = all.filter(o => o.marked).length;
+  const total = all.filter(o => o.occurrence < t.todayK || (o.occurrence === t.todayK && o.end <= t.nowT)).length;
+  const rate = total ? Math.round((attended/total)*100) : 0;
+
+  let html = `
+    <div style="display:flex;gap:16px;margin-bottom:16px;flex-wrap:wrap">
+      <div class="stat" style="flex:1;min-width:120px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:16px;text-align:center">
+        <div style="font-size:28px;font-weight:700;color:var(--blue)">${rate}%</div>
+        <div class="hint">Attendance Rate</div>
+      </div>
+      <div class="stat" style="flex:1;min-width:120px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:16px;text-align:center">
+        <div style="font-size:28px;font-weight:700;color:var(--ink)">${attended}</div>
+        <div class="hint">Sessions Attended</div>
+      </div>
+      <div class="stat" style="flex:1;min-width:120px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:16px;text-align:center">
+        <div style="font-size:28px;font-weight:700;color:var(--ink)">${total}</div>
+        <div class="hint">Total Sessions</div>
+      </div>
+    </div>`;
+
+  if (all.length) {
+    html += '<h4 style="margin:16px 0 8px;color:var(--ink)">Session History</h4>';
+    html += all.map(o => `
+      <div class="session-card" style="border:1px solid var(--line);border-radius:8px;padding:12px;margin-bottom:8px;background:#fff;opacity:${o.occurrence < t.todayK || (o.occurrence === t.todayK && o.end <= t.nowT) ? 1 : 0.5}">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div><b>${esc(o.title)}</b></div>
+          ${o.occurrence < t.todayK || (o.occurrence === t.todayK && o.end <= t.nowT) ? `<span class="pill ${o.marked ? "ok" : "warn"}">${o.marked ? "Present" : "Absent"}</span>` : '<span class="pill" style="background:#e5e7eb;color:var(--mute)">Scheduled</span>'}
+        </div>
+        <div class="hint" style="margin-top:4px">${new Date(o.date).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric" })} · ${o.start}–${o.end}</div>
+      </div>`).join("");
+  } else {
+    html = '<p class="empty">No attendance records yet.</p>';
+  }
+  $("stpAttendance").innerHTML = html;
+}
+
+// ---------- Parent Portal Tab Rendering Functions ----------
+
+function renderParentPortalSchedule() {
+  if (!parentPortalStudentId) return;
+  const s = getStudent(parentPortalStudentId);
+  const hist = studentHistory(parentPortalStudentId);
+  const upcoming = hist.upcoming;
+  const past = hist.past.slice(0, 20);
+
+  let html = "";
+  if (upcoming.length) {
+    html += '<h4 style="margin:16px 0 8px;color:var(--ink)">Upcoming Sessions</h4>';
+    html += upcoming.map(o => `
+      <div class="session-card" style="border:1px solid var(--line);border-radius:8px;padding:12px;margin-bottom:8px;background:#fff">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div><b>${esc(o.title)}</b></div>
+          <span class="pill">${o.start}–${o.end}</span>
+        </div>
+        <div class="hint" style="margin-top:4px">${new Date(o.date).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric" })}</div>
+      </div>`).join("");
+  }
+  if (past.length) {
+    html += '<h4 style="margin:16px 0 8px;color:var(--ink)">Recent Sessions</h4>';
+    html += past.map(o => `
+      <div class="session-card" style="border:1px solid var(--line);border-radius:8px;padding:12px;margin-bottom:8px;background:#fff;opacity:${o.marked ? 1 : 0.6}">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div><b>${esc(o.title)}</b></div>
+          <span class="pill ${o.marked ? "ok" : "warn"}">${o.marked ? "Attended" : "Missed"}</span>
+        </div>
+        <div class="hint" style="margin-top:4px">${new Date(o.date).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric" })} · ${o.start}–${o.end}</div>
+      </div>`).join("");
+  }
+  if (!html) html = '<p class="empty">No sessions scheduled yet.</p>';
+  $("parSchedule").innerHTML = html;
+}
+
+function renderParentPortalResources() {
+  if (!parentPortalStudentId) return;
+  const res = studentResources(parentPortalStudentId);
+  const html = res.length
+    ? res.map(r => `
+      <div class="resource-item" style="display:flex;align-items:center;gap:12px;padding:12px;border:1px solid var(--line);border-radius:8px;margin-bottom:8px;background:#fff">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--blue);flex-shrink:0">
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><line x1="10" y1="9" x2="8" y2="9"/>
+        </svg>
+        <div style="flex:1;min-width:0">
+          <div style="font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(r.name)}</div>
+          <div class="hint" style="font-size:12px">${r.size ? (r.size/1024).toFixed(1)+" KB" : ""} · ${new Date(r.created_at).toLocaleDateString("en-GB")}</div>
+        </div>
+        <a href="${r.path}" target="_blank" class="btn" style="padding:6px 12px;font-size:12px">Download</a>
+      </div>`).join("")
+    : '<p class="empty">No resources shared yet.</p>';
+  $("parResources").innerHTML = html;
+}
+
+function renderParentPortalGrades() {
+  if (!parentPortalStudentId) return;
+  const gradesData = studentGrades(parentPortalStudentId);
+  const skills = studentSkills(parentPortalStudentId);
+
+  let html = "";
+  if (gradesData.length) {
+    html += '<h4 style="margin:16px 0 8px;color:var(--ink)">Assessments</h4>';
+    html += gradesData.map(g => `
+      <div class="grade-item" style="border:1px solid var(--line);border-radius:8px;padding:12px;margin-bottom:8px;background:#fff">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div><b>${esc(g.subject)}</b>${g.description ? ` <span class="hint">${esc(g.description)}</span>` : ""}</div>
+          <span class="pill" style="background:${g.text?.includes("A") ? "#dcfce7" : g.text?.includes("B") ? "#fef9c3" : "#fee2e2"};color:${g.text?.includes("A") ? "#15803d" : g.text?.includes("B") ? "#854d0e" : "#991b1b"}">${esc(g.text || "Ungraded")}</span>
+        </div>
+        <div class="hint" style="margin-top:4px">${new Date(g.date).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}${g.comment ? ` · ${esc(g.comment)}` : ""}</div>
+      </div>`).join("");
+  }
+  if (skills.length) {
+    html += '<h4 style="margin:24px 0 8px;color:var(--ink)">Skill Tracks</h4>';
+    html += skills.map(s => `
+      <div class="skill-item" style="border:1px solid var(--line);border-radius:8px;padding:12px;margin-bottom:8px;background:#fff">
+        <div style="font-weight:600;margin-bottom:4px">${esc(s.track.name)}</div>
+        <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+          <span class="pill" style="background:var(--blue);color:#fff">${esc(s.current.level)}</span>
+          <span class="hint">Level ${s.levelIndex + 1} of ${s.track.levels.length} · ${s.count} assessments</span>
+        </div>
+      </div>`).join("");
+  }
+  if (!html) html = '<p class="empty">No grades or skill assessments yet.</p>';
+  $("parGrades").innerHTML = html;
+}
+
+function renderParentPortalAttendance() {
+  if (!parentPortalStudentId) return;
+  const hist = studentHistory(parentPortalStudentId);
+  const all = [...hist.past, ...hist.upcoming].sort((a,b) => b.date.localeCompare(a.date) || b.start.localeCompare(a.start));
+  const t = nowParts();
+
+  const attended = all.filter(o => o.marked).length;
+  const total = all.filter(o => o.occurrence < t.todayK || (o.occurrence === t.todayK && o.end <= t.nowT)).length;
+  const rate = total ? Math.round((attended/total)*100) : 0;
+
+  let html = `
+    <div style="display:flex;gap:16px;margin-bottom:16px;flex-wrap:wrap">
+      <div class="stat" style="flex:1;min-width:120px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:16px;text-align:center">
+        <div style="font-size:28px;font-weight:700;color:var(--blue)">${rate}%</div>
+        <div class="hint">Attendance Rate</div>
+      </div>
+      <div class="stat" style="flex:1;min-width:120px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:16px;text-align:center">
+        <div style="font-size:28px;font-weight:700;color:var(--ink)">${attended}</div>
+        <div class="hint">Sessions Attended</div>
+      </div>
+      <div class="stat" style="flex:1;min-width:120px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:16px;text-align:center">
+        <div style="font-size:28px;font-weight:700;color:var(--ink)">${total}</div>
+        <div class="hint">Total Sessions</div>
+      </div>
+    </div>`;
+
+  if (all.length) {
+    html += '<h4 style="margin:16px 0 8px;color:var(--ink)">Session History</h4>';
+    html += all.map(o => `
+      <div class="session-card" style="border:1px solid var(--line);border-radius:8px;padding:12px;margin-bottom:8px;background:#fff;opacity:${o.occurrence < t.todayK || (o.occurrence === t.todayK && o.end <= t.nowT) ? 1 : 0.5}">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div><b>${esc(o.title)}</b></div>
+          ${o.occurrence < t.todayK || (o.occurrence === t.todayK && o.end <= t.nowT) ? `<span class="pill ${o.marked ? "ok" : "warn"}">${o.marked ? "Present" : "Absent"}</span>` : '<span class="pill" style="background:#e5e7eb;color:var(--mute)">Scheduled</span>'}
+        </div>
+        <div class="hint" style="margin-top:4px">${new Date(o.date).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric" })} · ${o.start}–${o.end}</div>
+      </div>`).join("");
+  } else {
+    html = '<p class="empty">No attendance records yet.</p>';
+  }
+  $("parAttendance").innerHTML = html;
+}
+
+function renderParentPortalInvoices() {
+  if (!parentPortalStudentId) return;
+  const invs = studentInvoices(parentPortalStudentId);
+  const html = invs.length
+    ? invs.map(inv => {
+      const stateColors = { paid: "#dcfce7", partial: "#fef9c3", open: "#fee2e2", overdue: "#fee2e2", void: "#f3f4f6" };
+      const stateTextColors = { paid: "#15803d", partial: "#854d0e", open: "#991b1b", overdue: "#991b1b", void: "#6b7280" };
+      const stateLabels = { paid: "Paid", partial: "Partial", open: "Open", overdue: "Overdue", void: "Void" };
+      return `
+        <div class="invoice-item" style="border:1px solid var(--line);border-radius:8px;padding:16px;margin-bottom:12px;background:#fff">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px">
+            <div>
+              <div style="font-weight:600;font-size:15px">${esc(inv.number)}</div>
+              <div class="hint">${new Date(inv.issue_date).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })} · Due ${new Date(inv.due_date).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}</div>
+            </div>
+            <span class="pill" style="background:${stateColors[inv.state]};color:${stateTextColors[inv.state]}">${stateLabels[inv.state]}</span>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <div class="hint">Period: ${inv.period_start ? new Date(inv.period_start).toLocaleDateString("en-GB", { month: "short", year: "numeric" }) : "—"} to ${inv.period_end ? new Date(inv.period_end).toLocaleDateString("en-GB", { month: "short", year: "numeric" }) : "—"}</div>
+            <div style="font-weight:700;font-size:16px;color:var(--ink)">${money(inv.total)}</div>
+          </div>
+          ${inv.balance > 0 ? `<div class="hint" style="margin-top:8px">Outstanding: <b>${money(inv.balance)}</b></div>` : ""}
+        </div>`;
+    }).join("")
+    : '<p class="empty">No invoices yet.</p>';
+  $("parInvoices").innerHTML = html;
+}
+
 $("parLogin").onclick = parentPortalLogin;
 $("parLogout").onclick = parentPortalLogout;
 $("parCode").addEventListener("keydown", (e) => { if (e.key === "Enter") parentPortalLogin(); });
+
+// Parent Portal tab handling
+$("parTabs").addEventListener("click", (e) => {
+  const btn = e.target.closest("button[data-partab]");
+  if (!btn) return;
+  const tab = btn.dataset.partab;
+  $("parTabs").querySelectorAll("button").forEach(b => b.classList.remove("on"));
+  btn.classList.add("on");
+  const contents = $("parentPortalContent").querySelectorAll(".par-tab-content");
+  contents.forEach(c => c.hidden = c.dataset.partab !== tab);
+  if (tab === "schedule") renderParentPortalSchedule();
+  else if (tab === "resources") renderParentPortalResources();
+  else if (tab === "grades") renderParentPortalGrades();
+  else if (tab === "attendance") renderParentPortalAttendance();
+  else if (tab === "invoices") renderParentPortalInvoices();
+});
 
 // Portal table click handlers
 $("portalTable").addEventListener("click", async (e) => {
@@ -1638,28 +2038,28 @@ $("portalTable").addEventListener("click", async (e) => {
     if (t("[data-stacc]")) openStudentAccountDialog(t("[data-stacc]").dataset.stacc);
     else if (t("[data-stacc-edit]")) openStudentAccountDialog(getStudentAccountById(t("[data-stacc-edit]").dataset.staccEdit)?.student_id);
     else if (t("[data-stacc-del]")) {
-      if (!confirm("Remove this student's portal login?")) return;
+      if (!await confirmDialog("Remove this student's portal login?")) return;
       await deleteStudentAccount(t("[data-stacc-del]").dataset.staccDel);
       renderPortalManage();
     }
     else if (t("[data-par-code]")) openParentCodeDialog(t("[data-par-code]").dataset.parCode);
     else if (t("[data-par-revoke-all]")) {
-      if (!confirm("Revoke all parent codes for this student?")) return;
+      if (!await confirmDialog("Revoke all parent codes for this student?")) return;
       const codes = getParentCodes(t("[data-par-revoke-all]").dataset.parRevokeAll);
       for (const c of codes) await revokeParentCode(c.id);
       renderPortalManage();
     }
-  } catch (err) { alert(err.message); }
+  } catch (err) { toast(err.message, "error"); }
 });
 
 $("portalMsgTable").addEventListener("click", async (e) => {
   const t = (sel) => e.target.closest(sel);
   if (t("[data-ptlmsg-del]")) {
-    if (!confirm("Delete this message?")) return;
+    if (!await confirmDialog("Delete this message?")) return;
     try {
       await deletePortalMessage(t("[data-ptlmsg-del]").dataset.ptlmsgDel);
       renderPortalMessages();
-    } catch (err) { alert(err.message); }
+    } catch (err) { toast(err.message, "error"); }
   }
 });
 
@@ -1708,7 +2108,7 @@ parCodeForm.addEventListener("submit", async (e) => {
     parCodeDlg.close();
     await loadStudentPortalData();
     renderPortalManage();
-    alert(`Parent code generated: ${pc.code}\nShare this code with the parent.`);
+    toast(`Parent code generated: ${pc.code}\nShare this code with the parent.`, "success");
   } catch (err) { $("pcError").textContent = err.message; }
 });
 $("pcCancel").onclick = () => parCodeDlg.close();
@@ -1778,6 +2178,9 @@ function showRoleScreen() {
   $("authScreen").hidden = true;
   $("studentPortalView").hidden = true;
   $("parentPortalView").hidden = true;
+  // Also remove .on class from view elements to ensure they're hidden
+  $("studentPortalView").classList.remove("on");
+  $("parentPortalView").classList.remove("on");
   studentPortalStudentId = null;
   parentPortalStudentId = null;
   document.body.classList.remove("authed");
@@ -1788,23 +2191,27 @@ function showTutorAuth() {
   $("authScreen").hidden = false;
   $("studentPortalView").hidden = true;
   $("parentPortalView").hidden = true;
+  $("studentPortalView").classList.remove("on");
+  $("parentPortalView").classList.remove("on");
   setMode("login");
 }
 
 function showStudentPortal() {
   $("roleScreen").hidden = true;
   $("authScreen").hidden = true;
-  $("studentPortalView").hidden = false;
   $("parentPortalView").hidden = true;
-  renderStudentPortal();
+  $("parentPortalView").classList.remove("on");
+  $("studentPortalView").hidden = false;
+  show("studentPortal");
 }
 
 function showParentPortal() {
   $("roleScreen").hidden = true;
   $("authScreen").hidden = true;
   $("studentPortalView").hidden = true;
+  $("studentPortalView").classList.remove("on");
   $("parentPortalView").hidden = false;
-  renderParentPortal();
+  show("parentPortal");
 }
 
 $("roleTutor").onclick = showTutorAuth;
@@ -1833,7 +2240,7 @@ async function handleUser(user) {
     show(SECTIONS.includes(location.hash.slice(1)) ? location.hash.slice(1) : "cal");
     document.querySelector(".week").scrollTop = (OPEN - START_H - 0.5) * HOUR_PX;
   } catch (err) {
-    alert(`Could not load your data: ${err.message}`);
+    toast(`Could not load your data: ${err.message}`, "error");
   }
 }
 
