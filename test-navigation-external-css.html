@@ -1,0 +1,12 @@
+<!DOCTYPE html><html><head><title>TutorDesk Navigation Test (External CSS)</title><link rel="stylesheet" href="/src/style.css">
+<style>
+body{margin:0;font-family:sans-serif;}
+</style></head><body><div id="roleScreen" class="authscreen"><div class="authwrap"><div class="authcard"><h1>Welcome to TutorDesk</h1><div class="role-cards"><button id="roleTutor" class="role-card">Tutor</button><button id="roleStudent" class="role-card">Student</button><button id="roleParent" class="role-card">Parent</button></div></div></div></div><div id="authScreen" class="authscreen"><div class="authwrap"><div class="authcard"><h1>Log in</h1><button id="authSubmit">Log in</button></div></div></div><div id="studentPortalView" class="view"><div class="authscreen"><div class="authwrap"><div class="authcard"><h1>Student Portal</h1><button id="stpLogin">Log in</button></div></div></div></div><div id="parentPortalView" class="view"><div class="authscreen"><div class="authwrap"><div class="authcard"><h1>Parent Portal</h1><button id="parLogin">Log in</button></div></div></div></div><script>
+// Same navigation logic as app
+function showTutorAuth(){document.getElementById('roleScreen').hidden=true;document.getElementById('authScreen').hidden=false;document.getElementById('studentPortalView').hidden=true;document.getElementById('parentPortalView').hidden=true;}
+function showStudentPortal(){document.getElementById('roleScreen').hidden=true;document.getElementById('authScreen').hidden=true;document.getElementById('parentPortalView').hidden=true;document.getElementById('studentPortalView').classList.add('on');document.getElementById('studentPortalView').hidden=false;}
+function showParentPortal(){document.getElementById('roleScreen').hidden=true;document.getElementById('authScreen').hidden=false;document.getElementById('studentPortalView').hidden=true;document.getElementById('parentPortalView').classList.add('on');document.getElementById('parentPortalView').hidden=false;}
+// Attach click handlers
+const tutorBtn=document.getElementById('roleTutor');const studentBtn=document.getElementById('roleStudent');const parentBtn=document.getElementById('roleParent');
+tutorBtn.onclick=showTutorAuth;studentBtn.onclick=showStudentPortal;parentBtn.onclick=showParentPortal;
+</script></body></html>

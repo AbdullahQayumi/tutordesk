@@ -1,0 +1,108 @@
+<!DOCTYPE html><html><head><title>TutorDesk Comprehensive Test</title><style>
+/* Copy of ALL critical CSS from src/style.css */
+:root{--nav:#16212f;--blue:#0b5cab;--blue-soft:#dce8fb;--blue-ink:#4a78d4;--line:#e3e6ec;--ink:#1c2430;--mute:#6b7585;--bg:#fff;--bg2:#f6f7f9;--ok:#1f9d63}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{font:13px/1.4 Inter,system-ui,sans-serif;color:var(--ink);background:var(--bg);display:flex}
+button{font:inherit;cursor:pointer}
+button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+
+/* Auth screens CSS */
+[hidden]{display:none!important}
+body:not(.authed) .side,body:not(.authed) .main{display:none}
+.authscreen{position:fixed;inset:0;z-index:50;background:linear-gradient(160deg,#0f766e 0%,#0b5f58 55%,#0a4e47 100%);display:grid;place-items:center;padding:24px 16px;overflow:auto}
+body.authed #authScreen{display:none}
+body.authed #roleScreen{display:none}
+.authwrap{width:100%;max-width:420px}
+.authbrand{display:flex;align-items:center;gap:10px;margin-bottom:22px;color:#fff}
+.authbrand .mark{width:38px;height:38px;border-radius:10px;background:rgba(255,255,255,.16);display:grid;place-items:center;font-weight:700;font-size:18px;backdrop-filter:blur(4px)}
+.authbrand .name{font-size:15px;font-weight:600;letter-spacing:.2px}
+.authscreen h1{font-size:24px;margin:0 0 6px;color:#fff}
+.authhint{font-size:14px;color:rgba(255,255,255,.85);margin:0 0 22px}
+.authcard{background:#fff;border-radius:18px;padding:28px 24px;box-shadow:0 24px 60px rgba(0,0,0,.28)}
+.authcard h1{font-size:22px;margin:0 0 4px;color:#1c2430}
+.authcard .hint{margin:0 0 20px;font-size:13px;color:#6b7585}
+.authcard label{display:grid;gap:6px;font-size:12px;color:#6b7585;margin-bottom:14px;font-weight:500}
+.authcard input{font:inherit;font-size:15px;color:#1c2430;padding:12px 14px;border:1px solid #e3e6ec;border-radius:10px;background:#fff;transition:border-color .15s,box-shadow .15s}
+.authcard input:focus-visible{outline:none;border-color:var(--blue);box-shadow:0 0 0 3px rgba(15,118,110,.15)}
+.authcard button.add{width:100%;padding:12px;border:0;border-radius:10px;background:var(--blue);color:#fff;font-size:15px;font-weight:600;cursor:pointer;margin-top:4px;transition:background .15s}
+.authcard button.add:hover{background:#0d6b63}
+.authcard .foot{display:flex;justify-content:space-between;align-items:center;margin-top:16px;font-size:13px;color:#6b7585}
+.authcard .foot .linkbtn{color:var(--blue)}
+.authcard .err{margin:8px 0 0;font-size:13px}
+.authback{border:0;background:none;color:rgba(255,255,255,.85);font-size:13px;cursor:pointer;padding:8px 0;margin-top:18px}
+.authback:hover{color:#fff}
+
+/* View container CSS */
+.view{flex:1;min-height:0;display:none}
+.view.on{display:flex;flex-direction:column}
+
+/* Role cards */
+.role-cards{display:flex;flex-direction:column;gap:16px}
+.role-card{border:0;background:none;padding:0;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:12px;border:1px solid transparent;border-radius:12px;transition:background .15s,border-color .15s}
+.role-card:hover{background:rgba(255,255,255,.08)}
+.role-card:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.role-card svg{width:48px;height:48px;margin-bottom:4px}
+.role-title{font-size:16px;font-weight:600;color:#fff;margin:0;line-height:1.2}
+.role-desc{font-size:13px;color:rgba(255,255,255,.85);margin:0;line-height:1.3;text-align:center}
+
+/* Back button */
+.authback{border:0;background:none;color:rgba(255,255,255,.85);font-size:13px;cursor:pointer;padding:8px 0;margin-top:18px}
+.authback:hover{color:#fff}
+
+/* Student portal specific */
+.stp-tab-content{display:none}
+.stp-tab-content[data-stptab="messages"]{display:block}
+
+/* Parent portal specific */
+.par-tab-content{display:none}
+.par-tab-content[data-partab="messages"]{display:block}
+
+/* Dialogs */
+.dialog{position:fixed;inset:0;z-index:100;background:rgba(0,0,0,.5);display:grid;place-items:center;padding:24px;opacity:0;pointer-events:none;transition:opacity .15s}.dialog.open{opacity:1;pointer-events:auto}.dialog-content{background:#fff;border-radius:12px;padding:24px;box-shadow:0 8px 32px rgba(0,0,0,.15);max-width:420px;width:100%}.dialog-title{font-size:18px;margin:0 0 16px;font-weight:600}.dialog-body{margin:0 0 20px;line-height:1.5}.dialog-actions{display:flex;gap:12px;justify-content:flex-end}.dialog-actions button{padding:8px 16px;border:0;border-radius:6px;cursor:pointer;font-size:14px}.dialog-actions button.primary{background:var(--blue);color:#fff}.dialog-actions button.secondary{background:#fff;border:1px solid var(--line);color:var(--ink)}.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#333;color:#fff;padding:12px 24px;border-radius:8px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .3s;z-index:200}.toast.show{opacity:1;pointer-events:auto}
+
+/* Portal header */
+.portal-header{display:flex;justify-content:space-between;align-items:center;padding:16px;background:var(--bg);border-bottom:1px solid var(--line)}.portal-info{display:flex;align-items:center;gap:12px}.bigav{width:48px;height:48px;border-radius:50%;background:#e0e0e0;display:grid;place-items:center;font-size:24px;font-weight:600;color:#666}.portal-info div{display:flex;flex-direction:column;gap:4px}.portal-info h1{font-size:20px;margin:0;font-weight:600}.portal-info p{font-size:12px;color:var(--mute);margin:0}.logout{border:0;background:none;color:var(--mute);font-size:12px;cursor:pointer}.logout:hover{color:#c92a2a}
+
+/* Portal tabs */
+.portal-tabs{display:flex;gap:8px;padding:12px;background:var(--bg2);border-bottom:1px solid var(--line)}.portal-tabs button{border:0;background:none;padding:8px 12px;border-radius:6px;cursor:pointer;font-size:14px;color:var(--mute);transition:background .15s}.portal-tabs button.on{background:var(--blue-soft);color:var(--blue-ink);font-weight:500}
+
+/* Portal content */
+.pane{padding:16px}
+
+/* Message styling */
+.msg{border-bottom:1px solid var(--line);padding:12px;cursor:pointer;transition:background .15s}.msg:hover{background:var(--bg2)}.msg-head{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px}.msg-head b{font-size:14px;font-weight:600;color:var(--ink)}.msg-head span{font-size:11px;color:var(--mute)}.msg-body{font-size:13px;color:var(--ink);line-height:1.4;margin:0}.msg.read{opacity:.6}.msg.read .msg-head b{color:var(--mute)}.pill{display:inline-block;padding:2px 8px;border-radius:12px;font-size:11px;font-weight:500;margin-left:8px}.pill.active{background:var(--blue-soft);color:var(--blue-ink)}
+
+/* Empty state */
+.empty{padding:40px;text-align:center;color:var(--mute);font-size:14px}
+
+/* Phone responsive */
+@media (max-width:760px){body{flex-direction:column-reverse;padding-bottom:env(safe-area-inset-bottom)}.side{width:100%;flex-direction:row;justify-content:center;gap:18px;padding:8px 0}.logo{display:none}.main{height:calc(100vh - 46px)}.view{overflow:auto}.portal-tabs{flex-wrap:wrap;gap:4px}.portal-tabs button{padding:6px 10px;font-size:12px}}
+
+/* Toast container */
+#toastContainer{position:fixed;top:24px;right:24px;z-index:100;display:flex;flex-direction:column;gap:8px;pointer-events:none}.toast{animation:slideIn 0.3s ease-out;position:relative;background:#333;color:#fff;padding:12px 24px;border-radius:8px;font-size:14px;box-shadow:0 4px 12px rgba(0,0,0,.15);opacity:0;transform:translateY(-20px);transition:opacity .3s,transform .3s}.toast.show{opacity:1;transform:translateY(0)}@keyframes slideIn{from{opacity:0;transform:translateY(-20px)}to{opacity:1;transform:translateY(0)}}
+
+/* Dialog backdrop */
+.dialog-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:99;opacity:0;pointer-events:none;transition:opacity .15s}.dialog-backdrop.open{opacity:1;pointer-events:auto}
+
+/* Global utilities */
+.hidden{display:none!important}
+
+/* Debug overlay */
+#debugOverlay{position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:9999;background:transparent;}
+
+@keyframes pulse{0%{opacity:1}50%{opacity:0.5}100%{opacity:1}}
+</style></head><body><div id="roleScreen" class="authscreen"><div class="authwrap"><div class="authbrand"><span class="mark">T</span><span class="name">TutorDesk</span></div><div class="authcard"><h1>Welcome to TutorDesk</h1><p class="hint">How would you like to sign in?</p><div class="role-cards"><button id="roleTutor" class="role-card"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg><span class="role-title">Tutor</span><span class="role-desc">Manage your calendar, students, attendance, invoices and grades</span></button><button id="roleStudent" class="role-card"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg><span class="role-title">Student</span><span class="role-desc">View your messages and session history from your tutors</span></button><button id="roleParent" class="role-card"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M12 2a4 4 0 0 1 0 8H5"/></svg><span class="role-title">Parent</span><span class="role-desc">View messages and progress for your child</span></button></div></div></div></div><div id="authScreen" hidden><div class="authwrap"><div class="authbrand"><span class="mark">T</span><span class="name">TutorDesk</span></div><form id="authForm" class="authcard"><h1 id="authTitle">Log in</h1><label id="authNameWrap" hidden>Your name <input id="authName" maxlength="80" autocomplete="name"></label><fieldset id="authType" class="typebox" hidden><legend class="tlbl">Account type</legend><label class="opt"><input type="radio" name="acct" value="solo" checked><span><b>Solo tutor</b>Just you: your calendar, students and attendance.</span></label><label class="opt"><input type="radio" name="acct" value="business"><span><b>Business</b>A team: invite staff, assign them sessions and see everyone's calendar.</span></label></fieldset><label id="authBizWrap" hidden>Business name <input id="authBiz" maxlength="80"></label><label>Email <input id="authEmail" type="email" required autocomplete="email"></label><label>Password <input id="authPassword" type="password" required minlength="8" autocomplete="current-password"></label><p id="authMsg" class="err" role="alert"></p><button id="authSubmit" type="submit" class="add">Log in</button><div class="foot"><span id="authToggleText">New here?</span> <button id="authToggle" type="button" class="linkbtn">Create an account</button></div></form><div id="authSetup" class="authcard" hidden><h1>One more setup step</h1><p class="hint">Copy <b>.env.example</b> to <b>.env</b>, paste in your Supabase URL and key, then stop and restart <b>npm run dev</b>.</p></div></div></div></div><div id="studentPortalView" class="view"><div class="authscreen"><div class="authwrap"><div class="authbrand"><span class="mark">T</span><span class="name">TutorDesk</span></div><div class="authcard" id="studentLoginBox"><h1>Student Portal</h1><p class="hint">Enter your email and password to view messages from your tutors.</p><label>Email <input id="stpEmail" type="email" required autocomplete="email"></label><label>Password <input id="stpPassword" type="password" required autocomplete="current-password"></label><p id="stpError" class="err" role="alert"></p><button id="stpLogin" class="add">Log in</button><p class="hint">Forgot your password? Contact your tutor.</p><button id="stpBack" type="button" class="authback">← Back to role selection</button></div></div><div id="studentPortalContent" hidden><header class="portal-header"><div class="portal-info"><div class="bigav" id="stpAvatar"></div><div><h1 id="stpName"></h1><p class="hint" id="stpEmailDisp"></p></div></div><button id="stpLogout" class="logout">Log out</button></header><div class="portal-tabs" id="stpTabs"><button data-stptab="messages" class="on">Messages</button><button data-stptab="schedule">Schedule</button><button data-stptab="resources">Resources</button><button data-stptab="grades">Grades</button><button data-stptab="attendance">Attendance</button></div><div class="pane" style="padding-top:16px"><div id="stpMessages" class="stp-tab-content" data-stptab="messages"></div><div id="stpSchedule" class="stp-tab-content" data-stptab="schedule" hidden></div><div id="stpResources" class="stp-tab-content" data-stptab="resources" hidden></div><div id="stpGrades" class="stp-tab-content" data-stptab="grades" hidden></div><div id="stpAttendance" class="stp-tab-content" data-stptab="attendance" hidden></div></div></div></div></div><div id="parentPortalView" class="view"><div class="authscreen"><div class="authwrap"><div class="authbrand"><span class="mark">T</span><span class="name">TutorDesk</span></div><div class="authcard" id="parentLoginBox"><h1>Parent Portal</h1><p class="hint">Enter your 5-character access code to view messages about your child.</p><label>Access code <input id="parCode" type="text" maxlength="5" required autocomplete="off" style="text-transform:uppercase; letter-spacing:0.2em;"></label><p id="parError" class="err" role="alert"></p><button id="parLogin" class="add">Log in</button><p class="hint">Lost your code? Contact your child's tutor.</p><button id="parBack" type="button" class="authback">← Back to role selection</button></div></div><div id="parentPortalContent" hidden><header class="portal-header"><div class="portal-info"><div class="bigav" id="parAvatar"></div><div><h1 id="parChildName"></h1><p class="hint">Parent view</p></div></div><button id="parLogout" class="logout">Log out</button></header><div class="portal-tabs" id="parTabs"><button data-partab="messages" class="on">Messages</button><button data-partab="schedule">Schedule</button><button data-partab="resources">Resources</button><button data-partab="grades">Grades</button><button data-partab="attendance">Attendance</button><button data-partab="invoices">Invoices</button></div><div class="pane" style="padding-top:16px"><div id="parMessages" class="par-tab-content" data-partab="messages"></div><div id="parSchedule" class="par-tab-content" data-partab="schedule" hidden></div><div id="parResources" class="par-tab-content" data-partab="resources" hidden></div><div id="parGrades" class="par-tab-content" data-partab="grades" hidden></div><div id="parAttendance" class="par-tab-content" data-partab="attendance" hidden></div><div id="parInvoices" class="par-tab-content" data-partab="invoices" hidden></div></div></div></div></div><div id="toastContainer" aria-live="polite" aria-atomic="true" role="status"></div><script>
+// Navigation logic from src/main.js
+function showRoleScreen(){const rs=document.getElementById('roleScreen');const as=document.getElementById('authScreen');const sv=document.getElementById('studentPortalView');const pv=document.getElementById('parentPortalView');if(rs){rs.hidden=false;}if(as){as.hidden=true;}if(sv){sv.hidden=true;sv.classList.remove('on');}if(pv){pv.hidden=true;pv.classList.remove('on');}document.body.classList.remove('authed');}
+function showTutorAuth(){const rs=document.getElementById('roleScreen');const as=document.getElementById('authScreen');const sv=document.getElementById('studentPortalView');const pv=document.getElementById('parentPortalView');if(rs){rs.hidden=true;}if(as){as.hidden=false;}if(sv){sv.hidden=true;sv.classList.remove('on');}if(pv){pv.hidden=true;pv.classList.remove('on');}}
+function showStudentPortal(){const rs=document.getElementById('roleScreen');const as=document.getElementById('authScreen');const sv=document.getElementById('studentPortalView');const pv=document.getElementById('parentPortalView');if(rs){rs.hidden=true;}if(as){as.hidden=true;}if(pv){pv.hidden=true;pv.classList.remove('on');}if(sv){sv.hidden=false;sv.classList.add('on');}}
+function showParentPortal(){const rs=document.getElementById('roleScreen');const as=document.getElementById('authScreen');const sv=document.getElementById('studentPortalView');const pv=document.getElementById('parentPortalView');if(rs){rs.hidden=true;}if(as){as.hidden=true;}if(sv){sv.hidden=true;sv.classList.remove('on');}if(pv){pv.hidden=false;pv.classList.add('on');}}
+// Attach click handlers
+const tutorBtn=document.getElementById('roleTutor');const studentBtn=document.getElementById('roleStudent');const parentBtn=document.getElementById('roleParent');
+if(tutorBtn){tutorBtn.onclick=showTutorAuth;}
+if(studentBtn){studentBtn.onclick=showStudentPortal;}
+if(parentBtn){parentBtn.onclick=showParentPortal;}
+// Debug logging
+window.addEventListener('click',(e)=>{if(e.target&&e.target.id&&e.target.id.includes('role')){console.log('CLICK DEBUG:',e.target.id,e.target.className);}});
+</script></body></html>

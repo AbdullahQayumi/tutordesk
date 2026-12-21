@@ -1,0 +1,6 @@
+<!DOCTYPE html><html><head><title>TutorDesk Live Test</title><style>body{font-family:sans-serif;padding:20px}iframe{border:1px solid #ccc;width:100%;height:600px}</style></head><body><h1>TutorDesk Live Navigation Test</h1><p>Load this in your phone's browser and see if clicking role cards works.</p><iframe src="/"></iframe><script>setTimeout(()=>{const iframe=document.querySelector('iframe');const doc=iframe.contentWindow.document;const style=document.createElement('style');style.textContent=`
+.view{display:none!important}.view.on{display:flex!important}
+.authscreen{position:fixed;inset:0;z-index:50;background:linear-gradient(160deg,#0f766e 0%,#0b5f58 55%,#0a4e47 100%);display:grid;place-items:center;padding:24px 16px;overflow:auto}
+`;
+doc.head.appendChild(style);
+},1000);</script></body></html>
