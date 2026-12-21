@@ -2178,7 +2178,6 @@ function showRoleScreen() {
   $("authScreen").hidden = true;
   $("studentPortalView").hidden = true;
   $("parentPortalView").hidden = true;
-  // Also remove .on class from view elements to ensure they're hidden
   $("studentPortalView").classList.remove("on");
   $("parentPortalView").classList.remove("on");
   studentPortalStudentId = null;
@@ -2201,8 +2200,8 @@ function showStudentPortal() {
   $("authScreen").hidden = true;
   $("parentPortalView").hidden = true;
   $("parentPortalView").classList.remove("on");
+  $("studentPortalView").classList.add("on");
   $("studentPortalView").hidden = false;
-  show("studentPortal");
 }
 
 function showParentPortal() {
@@ -2210,8 +2209,8 @@ function showParentPortal() {
   $("authScreen").hidden = true;
   $("studentPortalView").hidden = true;
   $("studentPortalView").classList.remove("on");
+  $("parentPortalView").classList.add("on");
   $("parentPortalView").hidden = false;
-  show("parentPortal");
 }
 
 $("roleTutor").onclick = showTutorAuth;
