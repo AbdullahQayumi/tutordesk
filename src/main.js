@@ -2245,6 +2245,14 @@ function showTutorAuth() {
   setMode("login");
 }
 
+function showTutorSignup() {
+  showTutorAuth();
+  setMode("signup");
+}
+
+$("stpSignup").onclick = showTutorSignup;
+$("parSignup").onclick = showTutorSignup;
+
 function showStudentPortal() {
   $("roleScreen").hidden = true;
   $("authScreen").hidden = true;
