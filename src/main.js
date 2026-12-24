@@ -416,7 +416,53 @@ function show(which) {
   if (which === "studentPortal") renderStudentPortal();
   if (which === "parentPortal") renderParentPortal();
 }
-document.querySelectorAll(".side [data-go]").forEach((b) => (b.onclick = () => { if (b.dataset.go === "profile") profileId = null; show(b.dataset.go); }));
+document.querySelectorAll(".side [data-go]").forEach((b) => (b.onclick = () => {
+  // Enhanced debug logging
+  console.log('=== ROLE CARD CLICK ===');
+  console.log('Element:', b);
+  console.log('Dataset:', b.dataset);
+  console.log('Button text:', b.textContent);
+
+  if (!$) {
+    console.error('Dollar function not working - DOM not ready?');
+    return;
+  }
+
+  const targetScreen = b.dataset.go;
+  console.log('Target screen:', targetScreen);
+
+  // Check if show function exists and is callable
+  if (typeof show !== 'function') {
+    console.error('Show function not defined');
+    return;
+  }
+
+  // Verify target screen element exists
+  const targetEl = $(targetScreen);
+  if (!targetEl) {
+    console.error('Target screen element not found:', targetScreen);
+    // List all view elements
+    document.querySelectorAll('.view').forEach((el, i) => {
+      console.log('View', i, el.id, el.style.display);
+    });
+    return;
+  }
+
+  console.log('Target element found:', targetScreen, targetEl);
+
+  if (b.dataset.go === "profile") profileId = null;
+
+  // Show loading state
+  b.classList.add('loading');
+
+  // Add delay to see if it's timing out
+  setTimeout(() => {
+    show(targetScreen);
+    b.classList.remove('loading');
+    console.log('=== NAVIGATION COMPLETED ===');
+    toast('Navigating to: ' + targetScreen);
+  }, 100);
+}));
 
 // ---------- people: students ----------
 let peopleTab = "students", studentOpenId = null; // studentOpenId: the student whose page is showing
@@ -1601,6 +1647,8 @@ async function studentPortalLogin() {
 function studentPortalLogout() {
   studentPortalStudentId = null;
   renderStudentPortal();
+  document.body.classList.remove("authed");
+  showRoleScreen();
 }
 
 async function renderStudentPortalMessages() {
@@ -1690,6 +1738,8 @@ async function parentPortalLogin() {
 function parentPortalLogout() {
   parentPortalStudentId = null;
   renderParentPortal();
+  document.body.classList.remove("authed");
+  showRoleScreen();
 }
 
 async function renderParentPortalMessages() {
@@ -2202,6 +2252,7 @@ function showStudentPortal() {
   $("parentPortalView").classList.remove("on");
   $("studentPortalView").classList.add("on");
   $("studentPortalView").hidden = false;
+  document.body.classList.add("authed");
 }
 
 function showParentPortal() {
@@ -2211,6 +2262,7 @@ function showParentPortal() {
   $("studentPortalView").classList.remove("on");
   $("parentPortalView").classList.add("on");
   $("parentPortalView").hidden = false;
+  document.body.classList.add("authed");
 }
 
 $("roleTutor").onclick = showTutorAuth;

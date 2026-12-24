@@ -1,1 +1,112 @@
-<!DOCTYPE html><html><head><title>TutorDesk Navigation Debug</title><style>body{font-family:sans-serif;padding:20px}button{margin:10px;padding:8px;background:#007bff;color:white;border:none;border-radius:4px;cursor:pointer}.log{border:1px solid #ddd;padding:10px;margin:10px 0;background:#f9f9f9;font-family:monospace;white-space:pre-wrap;overflow:auto;max-height:300px}.error{background:#ffebee;color:#c62828}.success{background:#e8f5e9;color:#2e7d32}.info{background:#e3f2fd;color:#1565c0}.section{margin-top:20px;border-top:1px solid #ddd;padding-top:10px}.preview{border:2px solid #ccc;padding:10px;margin:10px 0;background:#fff;min-height:200px;overflow:auto;white-space:pre-wrap;font-family:monospace;font-size:11px;line-height:1.4;max-height:300px}.hidden{display:none}</style></head><body><h1>TutorDesk Navigation Debug</h1><div class="section"><h3>Quick Test Buttons</h3><button onclick="testRole('tutor')">Test Tutor</button><button onclick="testRole('student')">Test Student</button><button onclick="testRole('parent')">Test Parent</button><button onclick="resetApp()">Reset App</button></div><div class="section"><h3>State Inspector</h3><button onclick="inspectState()">Inspect Current State</button><button onclick="showElements()">Show All Elements</button></div><div class="section"><h3>CSS Checks</h3><button onclick="checkCSS()">Check CSS Rules</button><button onclick="toggleView('studentPortalView')">Toggle studentPortalView</button><button onclick="toggleView('parentPortalView')">Toggle parentPortalView</button></div><div class="section"><h3>Direct Content Preview</h3><button onclick="previewContent('studentPortalView')">Preview Student Portal Content</button><button onclick="previewContent('parentPortalView')">Preview Parent Portal Content</button></div><div id="log" class="log"></div><div id="previewArea" class="preview hidden"></div><script>function log(msg,type){const el=document.getElementById('log');if(el){el.innerHTML+=`<div class=\"${type}\">${new Date().toLocaleTimeString()} ${msg}</div>`;el.scrollTop=el.scrollHeight;}}function $(sel){const els=document.querySelectorAll(sel);return els.length===1?els[0]:els;}function getEl(id){return $(id);}function testRole(role){log(`Testing ${role}...`,'info');const buttons=$( '.role-card');if(buttons.length===0){log('No role cards found! Check HTML','error');return;}let targetBtn=null;if(role==='tutor'){targetBtn=$('#roleTutor');}else if(role==='student'){targetBtn=$('#roleStudent');}else if(role==='parent'){targetBtn=$('#roleParent');}if(!targetBtn){log(`Button ${role} not found`,'error');return;}log(`Found button: ${targetBtn.id}`,'info');targetBtn.click();setTimeout(()=>{log('=== After click ===','info');const rs=getEl('roleScreen');const as=getEl('authScreen');const sv=getEl('studentPortalView');const pv=getEl('parentPortalView');log(`roleScreen hidden: ${rs?.hidden}`,'info');log(`authScreen hidden: ${as?.hidden}`,'info');log(`studentPortalView hidden: ${sv?.hidden}`,'info');log(`parentPortalView hidden: ${pv?.hidden}`,'info');log(`studentPortalView classList: ${sv?Array.from(sv.classList).join(', '):'N/A'}`,'info');log(`parentPortalView classList: ${pv?Array.from(pv.classList).join(', '):'N/A'}`,'info');log(`body classList: ${Array.from(document.body.classList).join(', ')}`,'info');},500);}function resetApp(){log('Resetting app...','info');const rs=getEl('roleScreen');const as=getEl('authScreen');const sv=getEl('studentPortalView');const pv=getEl('parentPortalView');if(rs){rs.hidden=false;}if(as){as.hidden=true;}if(sv){sv.hidden=true;sv.classList.remove('on');}if(pv){pv.hidden=true;pv.classList.remove('on');}document.body.classList.remove('authed');log('App reset','success');}function inspectState(){log('=== Full State ===','info');const allEls=document.querySelectorAll('*');allEls.forEach(el=>{if(el.id&&el.id.includes('Screen')||el.id.includes('View')){log(`ID: ${el.id} | Hidden: ${el.hidden} | ClassList: ${Array.from(el.classList).join(', ')}`,'info');}});}function showElements(){log('=== All Elements ===','info');document.querySelectorAll('*').forEach((el,i)=>{if(i<100){const tag=el.tagName.toLowerCase();const id=el.id||'';const cls=el.className||'';if(tag==='section'||tag==='div'||tag==='button'||tag==='h1'||tag==='h2'||tag==='h3'||tag==='input'||tag==='label'||id.includes('Screen')||id.includes('View')){log(`${tag} ${id} ${cls}`,'info');}}});}function checkCSS(){log('=== Checking CSS for .view ===','info');const styleSheets=document.styleSheets;styleSheets.forEach(sheet=>{try{sheet.cssRules.forEach(rule=>{if(rule.selectorText.includes('.view')){log(`Rule: ${rule.selectorText} { ${rule.style.cssText} }`,'info');}});}catch(e){log(`Error reading sheet: ${e.message}`,'error');}});}function toggleView(id){const el=getEl(id);if(el){const isHidden=el.hidden;el.hidden=!isHidden;el.classList.toggle('on');log(`Toggled ${id}: hidden=${el.hidden}, on=${el.classList.contains('on')}`,'info');}}function previewContent(id){const el=getEl(id);const previewArea=getEl('previewArea');if(!el||!previewArea){log('Cannot preview','error');return;}previewArea.classList.remove('hidden');previewArea.innerHTML='Loading...';setTimeout(()=>{try{const content=el.innerHTML||el.textContent||'Empty';previewArea.innerHTML=`<h4>Preview of ${id}:</h4>${content}`;}catch(e){previewArea.innerHTML=`<h4>Error:</h4>${e.message}`;}},100);}window.addEventListener('error',e=>log(e.message,'error'));</script></body></html>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Navigation Debug - TutorDesk</title>
+<style>
+body { font-family: Arial, sans-serif; margin: 20px; }
+button { margin: 10px; padding: 10px 20px; }
+.role-card { display: inline-block; padding: 20px; border: 2px solid #ccc; margin: 10px; cursor: pointer; }
+.authscreen { background: linear-gradient(160deg,#0f766e,#0b5f58 55%,#0a4e47); color: white; padding: 40px; border-radius: 10px; margin: 20px 0; }
+.screen { border: 1px solid #ddd; padding: 20px; margin: 20px 0; }
+.toast { position: fixed; bottom: 20px; right: 20px; background: #333; color: white; padding: 10px; border-radius: 5px; }
+</style>
+</head>
+<body>
+<h1>TutorDesk Navigation Debug</h1>
+
+<!-- Role Selection -->
+<div id="roleScreen" class="authscreen">
+  <h2>Role Selection</h2>
+  <button id="roleTutor" class="role-card">Tutor</button>
+  <button id="roleStudent" class="role-card">Student</button>
+  <button id="roleParent" class="role-card">Parent</button>
+</div>
+
+<!-- Tutor Auth Screen -->
+<div id="authScreen" class="screen" style="display:none;">
+  <h2>Tutor Auth</h2>
+  <p>This is the Tutor login/signup screen</p>
+  <button onclick="show('roleScreen')">Back to Role Selection</button>
+</div>
+
+<!-- Student Portal -->
+<div id="studentPortalView" class="screen" style="display:none;">
+  <h2>Student Portal</h2>
+  <p>Student login portal with email/SHA-256 auth</p>
+  <button onclick="show('roleScreen')">Back to Role Selection</button>
+</div>
+
+<!-- Parent Portal -->
+<div id="parentPortalView" class="screen" style="display:none;">
+  <h2>Parent Portal</h2>
+  <p>Parent portal with 5-character access code</p>
+  <button onclick="show('roleScreen')">Back to Role Selection</button>
+</div>
+
+<!-- Toast container -->
+<div id="toastContainer"></div>
+
+<script>
+// Simple toast implementation
+function toast(msg) {
+  const el = document.createElement('div');
+  el.className = 'toast';
+  el.textContent = msg;
+  document.getElementById('toastContainer').appendChild(el);
+  setTimeout(() => el.remove(), 3000);
+}
+
+// Mock show function matching app logic
+function show(screen) {
+  // Hide all screens
+  document.querySelectorAll('.screen, #roleScreen').forEach(el => {
+    if (el.id !== screen && el.id !== 'roleScreen') el.style.display = 'none';
+  });
+
+  // Special handling for authScreen (needs authscreen class)
+  if (screen === 'authScreen') {
+    const el = document.getElementById('authScreen');
+    el.style.display = 'block';
+    toast('Showing Tutor Auth');
+  } else if (screen === 'studentPortalView') {
+    const el = document.getElementById('studentPortalView');
+    el.style.display = 'block';
+    toast('Showing Student Portal');
+  } else if (screen === 'parentPortalView') {
+    const el = document.getElementById('parentPortalView');
+    el.style.display = 'block';
+    toast('Showing Parent Portal');
+  } else {
+    // Show roleScreen
+    const el = document.getElementById('roleScreen');
+    el.style.display = 'block';
+    toast('Showing Role Selection');
+  }
+}
+
+// Attach click handlers
+document.getElementById('roleTutor').onclick = () => {
+  console.log('Tutor clicked');
+  show('authScreen');
+};
+document.getElementById('roleStudent').onclick = () => {
+  console.log('Student clicked');
+  show('studentPortalView');
+};
+document.getElementById('roleParent').onclick = () => {
+  console.log('Parent clicked');
+  show('parentPortalView');
+};
+
+// Add back buttons functionality
+document.querySelectorAll('[onclick*="show(\'roleScreen\')"]').forEach(btn => {
+  btn.onclick = () => {
+    show('roleScreen');
+    toast('Returned to role selection');
+  };
+});
+</script>
+</body>
+</html>
